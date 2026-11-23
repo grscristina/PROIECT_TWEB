@@ -1,4 +1,28 @@
+# Dependențe
 node_modules/
+
+# Secrete — NU se comit (vezi server/.env.example)
 .env
+.env.*
+!.env.example
+
+# Baza de date și fișierele încărcate (se regenerează cu `npm run seed`)
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
+server/uploads/
+
+# Rezultate generate
 coverage/
+client/dist/
+client/test-results/
+client/playwright-report/
+load/results/
+
+# Sistem / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

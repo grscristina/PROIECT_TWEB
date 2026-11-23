@@ -1,0 +1,7 @@
+# Fișierele text se normalizează la LF în repozitoriu (echipă pe Windows/macOS/Linux).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.zip binary
