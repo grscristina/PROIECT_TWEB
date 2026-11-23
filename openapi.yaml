@@ -1,0 +1,714 @@
+openapi: 3.0.3
+info:
+  title: Documente pentru organizații multiple — API
+  version: 0.1.0
+  description: |
+    Contractul API (M1). Implementarea este incrementală: în M1 rulează doar `GET /api/health`;
+    restul endpoint-urilor sunt implementate în M2 conform acestui contract.
+
+    **Reguli comune**
+    - Autentificare: cookie `sid` (JWT, HttpOnly, SameSite=Lax), setat de `POST /api/auth/login`.
+    - `orgId` nu este niciodată acceptat de la client; se ia din utilizatorul autentificat.
+    - Resursele altor organizații sau nevizibile întorc **404** (nu 403), cu același corp.
+    - Cererile care modifică date trebuie să aibă `Origin` egal cu originea SPA.
+servers:
+  - url: http://localhost:3000
+    description: Local (dezvoltare / producție demo)
+tags:
+  - name: health
+  - name: auth
+  - name: members
+  - name: folders
+  - name: documents
+  - name: versions
+  - name: workflow
+  - name: shares
+  - name: export
+security:
+  - cookieAuth: []
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      summary: Starea serviciului
+      security: []
+      responses:
+        '200':
+          description: Serviciu funcțional
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  db: { type: string, example: ok }
+        '503':
+          description: Baza de date indisponibilă
+
+  /api/auth/login:
+    post:
+      tags: [auth]
+      summary: Autentificare (setează cookie-ul sid)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: Autentificat
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: 'sid=...; Path=/; HttpOnly; SameSite=Lax' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      summary: Delogare (șterge cookie-ul)
+      responses:
+        '204': { description: Delogat }
+
+  /api/auth/me:
+    get:
+      tags: [auth]
+      summary: Utilizatorul curent și organizația lui
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /api/members:
+    get:
+      tags: [members]
+      summary: Membrii organizației (email vizibil doar pentru admin)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Listă paginată
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [members]
+      summary: Adaugă un membru (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name, role, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                name: { type: string, minLength: 1, maxLength: 100 }
+                role: { $ref: '#/components/schemas/Role' }
+                password: { type: string, minLength: 10, maxLength: 128 }
+      responses:
+        '201':
+          description: Creat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/members/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [members]
+      summary: Detaliu membru
+      responses:
+        '200':
+          description: Membru
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [members]
+      summary: Schimbă rolul / numele / starea activă (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                role: { $ref: '#/components/schemas/Role' }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: Actualizat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: LAST_ADMIN — organizația trebuie să aibă cel puțin un admin activ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/folders:
+    get:
+      tags: [folders]
+      summary: Subfolderele unui folder (sau rădăcinile, fără parentId)
+      parameters:
+        - name: parentId
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Listă
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Folder' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [folders]
+      summary: Creează folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                parentId: { type: integer, minimum: 1, nullable: true }
+      responses:
+        '201':
+          description: Creat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/folders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [folders]
+      summary: Detaliu folder
+      responses:
+        '200':
+          description: Folder
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [folders]
+      summary: Redenumire (creator / admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Actualizat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Folder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [folders]
+      summary: Ștergere (doar folder gol; creator / admin)
+      responses:
+        '204': { description: Șters }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/documents:
+    get:
+      tags: [documents]
+      summary: Listare și căutare (doar documentele vizibile utilizatorului)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Text în titlu, descriere, etichete }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DocumentStatus' } }
+        - { name: folderId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: ownerId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: tag, in: query, schema: { type: string, maxLength: 30 } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [title, createdAt, updatedAt], default: updatedAt }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Listă paginată
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Document' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [documents]
+      summary: Creează document cu prima versiune
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, title, folderId]
+              properties:
+                file: { type: string, format: binary, description: 'pdf, txt, png, jpg, docx; maximum 10 MB' }
+                title: { type: string, minLength: 1, maxLength: 200 }
+                folderId: { type: integer, minimum: 1 }
+                description: { type: string, maxLength: 2000 }
+                tags: { type: string, description: 'Listă JSON, maximum 10 etichete' }
+                visibility: { $ref: '#/components/schemas/Visibility' }
+      responses:
+        '201':
+          description: Creat (starea draft, versiunea 1 cu scanStatus pending)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+
+  /api/documents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [documents]
+      summary: Detaliu document (cu ultima versiune)
+      responses:
+        '200':
+          description: Document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [documents]
+      summary: Metadate / mutare în alt folder (proprietar, edit, admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: string, maxLength: 2000, nullable: true }
+                tags: { type: array, maxItems: 10, items: { type: string, minLength: 1, maxLength: 30 } }
+                visibility: { $ref: '#/components/schemas/Visibility' }
+                folderId: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Actualizat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/documents/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [versions]
+      summary: Istoric versiuni
+      responses:
+        '200':
+          description: Listă
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Version' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [versions]
+      summary: Încarcă o versiune nouă (doar în draft / rejected)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Versiune creată (scanStatus pending)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: DOCUMENT_LOCKED — documentul este în revizuire, aprobat sau arhivat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+
+  /api/documents/{id}/versions/{n}/download:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags: [versions]
+      summary: Descarcă o versiune curată
+      responses:
+        '200':
+          description: Fișierul (Content-Disposition attachment, X-Content-Type-Options nosniff)
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: SCAN_NOT_CLEAN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/documents/{id}/versions/{n}/rescan:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags: [versions]
+      summary: Re-scanare pentru o versiune failed (admin)
+      responses:
+        '202': { description: Scanare repornită (scanStatus pending) }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/documents/{id}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [workflow]
+      summary: Tranziție de stare (submit / approve / reject / archive)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [submit, approve, reject, archive] }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Obligatoriu pentru reject }
+      responses:
+        '200':
+          description: Stare actualizată
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: INVALID_TRANSITION sau SCAN_NOT_CLEAN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/documents/{id}/shares:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [shares]
+      summary: Partajările documentului (proprietar / admin)
+      responses:
+        '200':
+          description: Listă
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Share' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [shares]
+      summary: Acordă acces unui membru din aceeași organizație (proprietar / admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, permission]
+              properties:
+                userId: { type: integer, minimum: 1 }
+                permission: { type: string, enum: [read, edit] }
+      responses:
+        '201':
+          description: Creat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Share' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/documents/{id}/shares/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: userId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    delete:
+      tags: [shares]
+      summary: Revocă accesul (efect la următoarea cerere)
+      responses:
+        '204': { description: Revocat }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/export:
+    get:
+      tags: [export]
+      summary: Export ZIP al organizației (admin)
+      responses:
+        '200':
+          description: Arhivă cu metadata.json și ultima versiune curată a fiecărui document
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sid
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    VersionNumber:
+      name: n
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    Role: { type: string, enum: [admin, member] }
+    Visibility: { type: string, enum: [private, org], default: private }
+    DocumentStatus: { type: string, enum: [draft, in_review, approved, rejected, archived] }
+    ScanStatus: { type: string, enum: [pending, clean, infected, failed] }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, CONFLICT, INVALID_TRANSITION,
+                     SCAN_NOT_CLEAN, DOCUMENT_LOCKED, LAST_ADMIN, PAYLOAD_TOO_LARGE, RATE_LIMITED, INTERNAL]
+            message: { type: string }
+            details: { type: array, items: { type: object } }
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    Me:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        organization:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            slug: { type: string }
+
+    Member:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, description: Doar pentru admin }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+
+    Folder:
+      type: object
+      properties:
+        id: { type: integer }
+        parentId: { type: integer, nullable: true }
+        name: { type: string }
+        createdBy: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    Document:
+      type: object
+      properties:
+        id: { type: integer }
+        folderId: { type: integer }
+        ownerId: { type: integer }
+        title: { type: string }
+        tags: { type: array, items: { type: string } }
+        visibility: { $ref: '#/components/schemas/Visibility' }
+        status: { $ref: '#/components/schemas/DocumentStatus' }
+        currentVersion: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DocumentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Document'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            reviewedBy: { type: integer, nullable: true }
+            reviewedAt: { type: string, format: date-time, nullable: true }
+            rejectReason: { type: string, nullable: true }
+            latestVersion: { $ref: '#/components/schemas/Version' }
+            permissions:
+              type: object
+              description: Ce poate face utilizatorul curent (doar pentru afișare; serverul re-verifică)
+              properties:
+                canEdit: { type: boolean }
+                canShare: { type: boolean }
+                allowedActions: { type: array, items: { type: string } }
+
+    Version:
+      type: object
+      properties:
+        id: { type: integer }
+        versionNumber: { type: integer }
+        originalName: { type: string }
+        mimeType: { type: string }
+        size: { type: integer }
+        sha256: { type: string }
+        scanStatus: { $ref: '#/components/schemas/ScanStatus' }
+        uploadedBy: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    Share:
+      type: object
+      properties:
+        userId: { type: integer }
+        userName: { type: string }
+        permission: { type: string, enum: [read, edit] }
+        grantedBy: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+  responses:
+    ValidationError:
+      description: VALIDATION_ERROR
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: UNAUTHENTICATED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: FORBIDDEN — rolul nu permite operația
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: NOT_FOUND — inexistent, din altă organizație sau nevizibil
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: CONFLICT
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    PayloadTooLarge:
+      description: PAYLOAD_TOO_LARGE
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: RATE_LIMITED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
