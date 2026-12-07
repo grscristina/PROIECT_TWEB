@@ -75,7 +75,9 @@ Teh_Web_Proiect/
 │  ├─ scripts/                 # migrate.js, seed.js (seed demo ≥1.000 documente)
 │  └─ tests/
 │     ├─ setup.js              # migrează baza de date în memorie pentru fiecare fișier de test
-│     ├─ fixtures/seed.js      # (M2) seed mic, determinist, 3 organizații
+│     ├─ setupUploads.js       # UPLOAD_DIR temporar pentru fiecare fișier de test
+│     ├─ helpers.js            # loginAs(app, email)
+│     ├─ fixtures/seed.js      # seed mic, determinist, 3 organizații
 │     ├─ unit/  integration/   # M1
 │     └─ tenant/  security/    # M2
 ├─ simulator/                  # serviciu extern simulat (port 4000)

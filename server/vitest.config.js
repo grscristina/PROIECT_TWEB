@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'node',
     // Fiecare fișier de test primește propria bază de date în memorie (migrată în tests/setup.js).
     env: { NODE_ENV: 'test', DB_FILE: ':memory:' },
-    setupFiles: ['./tests/setup.js'],
+    setupFiles: ['./tests/setupUploads.js', './tests/setup.js'],
     include: ['tests/**/*.test.js'],
     coverage: {
       provider: 'v8',
