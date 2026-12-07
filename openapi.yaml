@@ -3,8 +3,8 @@ info:
   title: Documente pentru organizații multiple — API
   version: 0.1.0
   description: |
-    Contractul API. Implementarea este incrementală: rulează `GET /api/health` și `/api/auth/*`;
-    restul endpoint-urilor sunt implementate în M2 conform acestui contract.
+    Contractul API. Implementarea este incrementală în M2: o rută încă neimplementată
+    răspunde 404 „Ruta nu există.”.
 
     **Reguli comune**
     - Autentificare: cookie `sid` (JWT, HttpOnly, SameSite=Lax), setat de `POST /api/auth/login`.
@@ -114,6 +114,7 @@ paths:
                   - type: object
                     properties:
                       items: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
     post:
       tags: [members]
@@ -129,7 +130,7 @@ paths:
                 email: { type: string, format: email, maxLength: 254 }
                 name: { type: string, minLength: 1, maxLength: 100 }
                 role: { $ref: '#/components/schemas/Role' }
-                password: { type: string, minLength: 10, maxLength: 128 }
+                password: { type: string, minLength: 10, maxLength: 72, description: Maximum 72 de octeți (limita bcrypt) }
       responses:
         '201':
           description: Creat

@@ -106,3 +106,4 @@ Detaliate în `docs/testing.md` §6:
 - Fișierele sunt pe același disc, separate pe directoare `<orgId>/`. Izolarea depinde de faptul că API-ul nu primește niciodată căi de la client.
 - Reîncărcarea utilizatorului la fiecare cerere adaugă o interogare (cost măsurat în `capacity.md`).
 - Nu există izolare de performanță: o organizație foarte activă poate încetini celelalte („noisy neighbour”).
+- Emailul este unic **global**, pentru că login-ul nu cere organizația. Un admin care adaugă un email folosit deja în altă organizație primește 409, deci poate afla că emailul are cont undeva, fără să afle unde sau al cui. Alternativa (email unic per organizație) ar cere alegerea organizației la login.

@@ -10,6 +10,7 @@ import YAML from 'yaml';
 import { config } from './config/env.js';
 import { createAuthRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { membersRouter } from './routes/members.js';
 import { checkOrigin } from './middleware/checkOrigin.js';
 import { routeNotFound, createErrorHandler } from './middleware/errorHandler.js';
 
@@ -60,6 +61,7 @@ export function createApp({
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/members', membersRouter);
 
   if (enableDocs) {
     const spec = YAML.parse(readFileSync(OPENAPI_FILE, 'utf8'));

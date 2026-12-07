@@ -312,5 +312,5 @@ Producție: `cd client; npm run build`, apoi `cd server; $env:NODE_ENV='producti
 
 ## 11. Decizii deschise pentru M2
 
-- `GET /members` pentru membri obișnuiți: listă minimă (id, nume) necesară pentru partajare. Fără email pentru non-admin.
+- `GET /members` pentru membri obișnuiți — **decis (A4):** `id`, `name`, `role`, `active`, necesare pentru partajare. Emailul este trimis doar adminilor.
 - Căutare: `LIKE` pe titlu, descriere și etichete este suficient pentru 1.000 de documente. FTS5 rămâne opțiune dacă testul de încărcare arată blocaj.
