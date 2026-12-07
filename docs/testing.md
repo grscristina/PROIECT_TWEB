@@ -24,12 +24,12 @@
 
 ## 3. Mediul de test
 
-- `NODE_ENV=test`. SQLite pe fișier temporar, **recreat la fiecare rulare** (`sequelize.sync({ force: true })` + seed de test).
-- **Seed de test mic și determinist** (`tests/fixtures/seed.js`): 3 organizații `orgA`, `orgB`, `orgC`, fiecare cu 1 admin + 2 membri + 2 foldere + 5 documente în stări diferite + 1 partajare. ID-urile sunt cunoscute de teste.
+- `NODE_ENV=test`. SQLite **în memorie, bază nouă pentru fiecare fișier de test**, creată cu migrările SQL (`tests/setup.js`). Nu se folosește `sequelize.sync()`, care ar pierde cheile străine compuse.
+- **Seed de test mic și determinist** (`tests/fixtures/seed.js`): 3 organizații `orgA`, `orgB`, `orgC`, fiecare cu 1 admin + 2 membri + 2 foldere + 5 documente în stări diferite + 1 partajare. ID-urile sunt cunoscute de teste. `beforeEach(seedTestData)` reface datele, iar `ORG_PAIRS` conține cele 6 perechi pentru matricea TEN.
 - **Seed de demo/încărcare** (`npm run seed`): 3 organizații, ≥ 10 utilizatori fiecare, ≥ 1.000 documente, fișiere `.txt` mici generate.
 - Simulatorul de scanare rulează **în proces** în teste (sau este înlocuit cu un client configurabil), cu moduri: `clean`, `infected`, `slow`, `error500`, `rate429`, `duplicate`.
-- Directorul `uploads/` de test este temporar și șters după rulare.
-- Helper `loginAs(email)` → agent Supertest cu cookie de sesiune.
+- Directorul `uploads/` de test este temporar, separat pentru fiecare fișier de test și șters după rulare (`tests/setupUploads.js`).
+- Helper `loginAs(app, email)` (`tests/helpers.js`) → agent Supertest cu cookie de sesiune și antetul `Origin`.
 
 ## 4. Teste de unitate (reguli de business)
 
