@@ -28,6 +28,10 @@ export function createErrorHandler(log = (err) => console.error(err)) {
     if (err?.type === 'entity.too.large') {
       return res.status(413).json(body('PAYLOAD_TOO_LARGE', 'Corpul cererii este prea mare.'));
     }
+    // După mesajul SQLite, nu după clasă: Sequelize raportează și CHECK ca UniqueConstraintError.
+    if (err?.parent?.message?.includes('UNIQUE constraint failed')) {
+      return res.status(409).json(body('CONFLICT', 'Există deja o înregistrare cu aceste date.'));
+    }
     log(err);
     return res.status(500).json(body('INTERNAL', 'A apărut o eroare internă.'));
   };
