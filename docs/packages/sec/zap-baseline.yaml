@@ -1,0 +1,52 @@
+# ZAP Automation Framework — scanarea baseline (C3), DOAR PASIVĂ.
+# Ținta: exclusiv instanța locală proprie, http://localhost:3000 (server în mod producție, date seed sintetice).
+# Căile relative sunt față de acest fișier. Rulare, cu serverul pornit:
+#   java -Xmx1g -jar "<ZAP>/zap-2.17.1.jar" -cmd -autorun docs/packages/sec/zap-baseline.yaml
+# Nu conține joburi activeScan: ZAP doar citește răspunsurile, nu trimite atacuri și nu modifică date.
+env:
+  contexts:
+    - name: mtdocs-local
+      urls:
+        - http://localhost:3000
+      includePaths:
+        - "http://localhost:3000.*"
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+
+  # Toate rutele din contractul API, ca ZAP să le cunoască (fără autentificare -> majoritatea 401).
+  - type: openapi
+    parameters:
+      apiFile: ../../../openapi.yaml
+      targetUrl: http://localhost:3000
+      context: mtdocs-local
+
+  # Paginile SPA și fișierele statice servite de Express.
+  - type: spider
+    parameters:
+      context: mtdocs-local
+      url: http://localhost:3000/
+      maxDuration: 2
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: .
+      reportFile: zap-before
+      reportTitle: "ZAP baseline (pasiv) — înainte de remedieri"
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: .
+      reportFile: zap-before
