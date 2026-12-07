@@ -1,0 +1,25 @@
+import { Op } from 'sequelize';
+import { Document, sequelize } from '../models/index.js';
+import { tenantScoped } from './tenantScoped.js';
+
+const documents = tenantScoped(Document);
+
+/**
+ * Condiția SQL „documente vizibile lui ctx” (docs/requirements.md §4). Se combină cu filtrele
+ * listării prin Op.and, ca și `total` să numere doar ce vede utilizatorul.
+ * Este varianta SQL a lui `canView(relationTo(...))`; tests/tenant/isolation.test.js le compară.
+ */
+export function visibleTo(ctx) {
+  if (ctx.role === 'admin') return {}; // tot ce e în organizația lui: orgId vine din tenantScoped
+  const userId = sequelize.escape(ctx.userId);
+  const orgId = sequelize.escape(ctx.orgId);
+  const sharedIds = sequelize.literal(
+    `(SELECT documentId FROM shares WHERE orgId = ${orgId} AND userId = ${userId})`,
+  );
+  return { [Op.or]: [{ ownerId: ctx.userId }, { visibility: 'org' }, { id: { [Op.in]: sharedIds } }] };
+}
+
+/** Documentul, sau `null` dacă nu există, e din altă organizație ori nu e vizibil. */
+export function findVisibleById(ctx, id) {
+  return documents.findOne(ctx, { where: { [Op.and]: [{ id }, visibleTo(ctx)] } });
+}

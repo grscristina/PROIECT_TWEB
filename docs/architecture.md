@@ -200,17 +200,19 @@ Fiecare tabel de business are `orgId`. Relațiile între ele includ `orgId` în 
 1. **`authenticate`**: citește cookie-ul `sid`, verifică semnătura JWT (`HS256`, `JWT_SECRET`, expirare 8 h) și extrage `userId`. **Reîncarcă utilizatorul din DB**. Dacă lipsește sau e inactiv → 401. Setează `req.ctx = { userId, orgId, role }` **din DB**, nu din token (INV-04).
 2. **`validate(schema)`**: zod pe `params`, `query`, `body`. Câmpurile necunoscute (inclusiv `orgId`, `ownerId`, `role`) sunt eliminate (`.strip()`).
 3. **`requireRole('admin')`** pe rutele privilegiate → 403.
-4. **Repository-uri scopate**: fiecare funcție primește `ctx` și adaugă `where: { orgId: ctx.orgId }`. Exemplu:
+4. **Repository-uri scopate**: fiecare funcție primește `ctx` și folosește `tenantScoped(Model)` (`repositories/tenantScoped.js`), singurul loc care adaugă `orgId = ctx.orgId` la citire, creare, modificare și ștergere. Exemplu:
 
 ```js
 // repositories/documentRepo.js
+const documents = tenantScoped(Document);
+
 export function findVisibleById(ctx, id) {
-  return Document.findOne({ where: { id, orgId: ctx.orgId, ...visibleTo(ctx) } });
+  return documents.findOne(ctx, { where: { [Op.and]: [{ id }, visibleTo(ctx)] } });
 }
 ```
 
-5. **Lipsă rezultat → 404** (nu se distinge „altă organizație” de „inexistent”).
-6. Controllerele **nu importă modelele direct**. Un test (`tests/tenant/architecture.test.js`) verifică acest lucru prin căutare în `src/routes/`.
+5. **Lipsă rezultat → 404** (nu se distinge „altă organizație” de „inexistent”). Rutele `/documents/:id` încep cu `getDocument(ctx, id, canView | canEdit | canShare)` din `services/documentAccess.js`, care aplică regula 404 (nevizibil) / 403 (vizibil, fără drept).
+6. **Doar `repositories/` importă modelele**, iar acolo accesul trece prin `tenantScoped`. Un test (`tests/tenant/architecture.test.js`) verifică acest lucru prin căutare în `src/`. Singurele excepții sunt cele două interogări din `userRepo.js` pentru login și sesiune, care rulează înainte să se știe organizația.
 
 `visibleTo(ctx)`: dacă `role = admin` → nicio condiție suplimentară. Altfel `OR(ownerId = ctx.userId, visibility = 'org', există Share pentru ctx.userId)`.
 
@@ -265,7 +267,7 @@ Coduri: `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `N
 ## 7. Componente de business
 
 - **`services/stateMachine.js`**: tabel declarativ `{ from, action, to, roles, guard }` (vezi `requirements.md` §7). O singură funcție `applyTransition(ctx, doc, action, input)`. Actualizarea se face condiționat: `UPDATE ... WHERE id = ? AND status = <from>`. Dacă 0 rânduri sunt afectate → 409. Astfel cererile repetate sau concurente nu aplică tranziția de două ori.
-- **`services/permissions.js`**: `canView`, `canEdit`, `canShare`, funcții pure testate unitar (U-05).
+- **`services/permissions.js`**: `relationTo(ctx, document, share)` întoarce relația (`admin`, `owner`, `editor`, `viewer` sau `null`), iar `canView`, `canEdit`, `canShare` decid pe baza ei. Funcții pure testate unitar (U-05).
 - **`services/scanClient.js`**: după upload, versiunea se salvează cu `pending`, răspunsul 201 pleacă imediat, iar scanarea rulează asincron în proces: `fetch` cu `AbortSignal.timeout(2000)`, maximum 2 reîncercări (backoff 500 ms → 1000 ms, respectă `Retry-After`), apoi `clean | infected | failed`. Actualizarea condiționată `WHERE scanStatus = 'pending'` asigură idempotența la răspunsuri duplicate. **La pornire**, versiunile rămase `pending` sunt retrimise la scanare (recuperare după oprire).
 - **`services/exportService.js`**: stream `archiver` → `res`. Citește documentele prin repository-ul scopat, în loturi de 200 (fără încărcarea tuturor în RAM).
 

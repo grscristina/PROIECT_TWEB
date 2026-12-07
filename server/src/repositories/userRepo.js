@@ -1,9 +1,12 @@
 import { Organization, User } from '../models/index.js';
+import { tenantScoped } from './tenantScoped.js';
+
+const users = tenantScoped(User);
 
 /**
  * Acces la utilizatori. `findForLogin` și `findSessionUser` sunt singurele
  * interogări fără `orgId`: ele rulează înainte să existe un context și chiar ele
- * stabilesc organizația. Orice altă funcție primește `ctx` și filtrează pe `ctx.orgId`.
+ * stabilesc organizația. Orice altă funcție folosește `users`, filtrat pe `ctx.orgId`.
  */
 
 /** Utilizatorul cu hash-ul parolei, doar pentru login. Emailul e unic global (NOCASE). */
@@ -18,8 +21,8 @@ export function findSessionUser(id) {
 
 /** Profilul utilizatorului curent, cu organizația lui (schema `Me` din openapi.yaml). */
 export async function findProfile(ctx) {
-  const user = await User.findOne({
-    where: { id: ctx.userId, orgId: ctx.orgId },
+  const user = await users.findOne(ctx, {
+    where: { id: ctx.userId },
     include: { model: Organization, attributes: ['id', 'name', 'slug'] },
   });
   const { id, name, slug } = user.Organization;
