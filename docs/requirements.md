@@ -180,7 +180,7 @@ Stări ale scanării: `pending → clean | infected | failed`, iar `failed → p
 | INV-05 | Numărul versiunii este unic per document și crește consecutiv. | Constrângere `UNIQUE(documentId, versionNumber)` + tranzacție. |
 | INV-06 | Doar tranzițiile din tabelul §7 sunt permise. | Mașină de stări explicită pe server (modul unic). |
 | INV-07 | Doar versiunile `clean` se descarcă sau se exportă. | Server. |
-| INV-08 | O organizație are cel puțin un admin activ. | Server, în tranzacție. |
+| INV-08 | O organizație are cel puțin un admin activ. | Server, printr-un `UPDATE` condiționat (verificare și scriere atomice). |
 | INV-09 | Parolele se stochează doar ca hash bcrypt. Hash-ul nu apare în niciun răspuns sau log. | Server. |
 
 ## 10. Cerințe nefuncționale

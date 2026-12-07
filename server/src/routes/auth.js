@@ -7,13 +7,10 @@ import { validate } from '../middleware/validate.js';
 import { findProfile } from '../repositories/userRepo.js';
 import { verifyCredentials } from '../services/authService.js';
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from '../services/session.js';
+import { email } from '../validators.js';
 
 const loginBody = z.object({
-  email: z
-    .string('Emailul este obligatoriu.')
-    .trim()
-    .max(254, 'Emailul are maximum 254 de caractere.')
-    .pipe(z.email('Emailul nu este valid.')),
+  email,
   password: z
     .string('Parola este obligatorie.')
     .min(1, 'Parola este obligatorie.')
@@ -36,8 +33,8 @@ export function createAuthRouter() {
   });
 
   router.post('/login', loginLimiter, validate({ body: loginBody }), async (req, res) => {
-    const { email, password } = req.valid.body;
-    const ctx = await verifyCredentials(email, password);
+    const { body } = req.valid;
+    const ctx = await verifyCredentials(body.email, body.password);
     const profile = await findProfile(ctx);
     res.cookie(SESSION_COOKIE, createSessionToken(ctx.userId), sessionCookieOptions());
     res.json(profile);
