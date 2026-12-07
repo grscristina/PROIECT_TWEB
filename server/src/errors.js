@@ -20,3 +20,4 @@ export const forbidden = (message = 'Nu aveți dreptul să efectuați această o
 // 404 se folosește și pentru resursele altor organizații, cu același mesaj (TEN, vector V8).
 export const notFound = (message = 'Resursa nu există.') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (code, message) => new AppError(409, code, message);
+export const rateLimited = (message) => new AppError(429, 'RATE_LIMITED', message);

@@ -3,7 +3,7 @@ info:
   title: Documente pentru organizații multiple — API
   version: 0.1.0
   description: |
-    Contractul API (M1). Implementarea este incrementală: în M1 rulează doar `GET /api/health`;
+    Contractul API. Implementarea este incrementală: rulează `GET /api/health` și `/api/auth/*`;
     restul endpoint-urilor sunt implementate în M2 conform acestui contract.
 
     **Reguli comune**
@@ -72,6 +72,7 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
   /api/auth/logout:
@@ -80,6 +81,8 @@ paths:
       summary: Delogare (șterge cookie-ul)
       responses:
         '204': { description: Delogat }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /api/auth/me:
     get:
@@ -688,7 +691,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     Forbidden:
-      description: FORBIDDEN — rolul nu permite operația
+      description: FORBIDDEN — rolul nu permite operația sau antetul Origin nu este permis
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

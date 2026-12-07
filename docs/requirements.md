@@ -47,7 +47,7 @@ Răspunsuri: obiect din altă organizație sau nevizibil → **404** (nu se dezv
 
 | ID | Cerință |
 |---|---|
-| RF-01 | Autentificare cu email + parolă. Sesiunea este un JWT într-un cookie `httpOnly`, cu `orgId`, `userId` și `role`. Delogare. |
+| RF-01 | Autentificare cu email + parolă. Sesiunea este un JWT într-un cookie `httpOnly`, care conține doar `userId`. `orgId` și `role` se citesc din DB la fiecare cerere (INV-04). Delogare. |
 | RF-02 | Administrare membri (admin): listare, adăugare membru (cu parolă inițială), schimbare rol, dezactivare. |
 | RF-03 | Foldere ierarhice (`parentId`) în organizație: creare, redenumire, ștergere (doar dacă e gol). |
 | RF-04 | Documente: creare cu prima versiune (upload), editare metadate (titlu, descriere, etichete, vizibilitate), mutare în alt folder al aceleiași organizații. |
