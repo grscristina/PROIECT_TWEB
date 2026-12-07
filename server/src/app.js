@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 import { config } from './config/env.js';
+import { createAuthRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { checkOrigin } from './middleware/checkOrigin.js';
 import { routeNotFound, createErrorHandler } from './middleware/errorHandler.js';
 
 const SRC_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +47,7 @@ export function createApp({
     }),
   );
   app.use(cors({ origin: config.clientOrigin, credentials: true }));
+  app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
 
   // Răspunsurile API pot conține date ale organizației: nu se păstrează în cache.
@@ -52,7 +56,10 @@ export function createApp({
     next();
   });
 
+  app.use('/api', checkOrigin);
+
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', createAuthRouter());
 
   if (enableDocs) {
     const spec = YAML.parse(readFileSync(OPENAPI_FILE, 'utf8'));
