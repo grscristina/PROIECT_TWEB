@@ -1,10 +1,45 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { useAuth } from './auth/AuthContext.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+
+const ROLE_LABELS = { admin: 'Administrator', member: 'Membru' };
+
+/** Bara de sus: cine e logat, în ce organizație, plus butonul de ieșire. */
+function UserBox() {
+  const { status, user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  if (status !== 'authenticated') {
+    return status === 'anonymous' ? <Link to="/login">Autentificare</Link> : null;
+  }
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <div className="userbox" data-testid="current-user">
+      <span>
+        <strong>{user.name}</strong>
+        <span className="muted">
+          {' '}
+          · {user.organization?.name} · {ROLE_LABELS[user.role] ?? user.role}
+        </span>
+      </span>
+      <button type="button" className="button button-secondary" onClick={handleLogout}>
+        Ieșire
+      </button>
+    </div>
+  );
+}
 
 /**
  * Rutele SPA. În M2/M3 se adaugă paginile din docs/architecture.md §8:
- * /login, /documents/new, /documents/:id, /review, /members, /export.
+ * /documents/new, /documents/:id, /review, /members, /export.
  */
 export default function App() {
   return (
@@ -16,11 +51,20 @@ export default function App() {
         <nav aria-label="Navigare principală">
           <Link to="/">Acasă</Link>
         </nav>
+        <UserBox />
       </header>
 
       <main className="content">
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <HomePage />
+              </RequireAuth>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
