@@ -59,14 +59,16 @@ Parola tuturor conturilor demo este valoarea `SEED_PASSWORD` din `server/.env`.
 ## Rulare în dezvoltare (3 terminale)
 
 ```powershell
-cd server; npm run dev        # API      http://localhost:3000  (Swagger UI: /api/docs)
+cd simulator; npm start       # Scanare  http://127.0.0.1:4000
 ```
 ```powershell
-cd simulator; npm start       # Scanare  http://127.0.0.1:4000
+cd server; npm run dev        # API      http://localhost:3000  (Swagger UI: /api/docs)
 ```
 ```powershell
 cd client; npm run dev        # SPA      http://localhost:5173  (proxy /api → :3000)
 ```
+
+> Porniți simulatorul **înaintea** serverului. La pornire, serverul reia scanările rămase `pending`; dacă simulatorul e oprit, ele devin `failed` și un admin trebuie să ceară re-scanarea.
 
 ## Rulare în mod producție (demo)
 

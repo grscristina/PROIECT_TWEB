@@ -5,7 +5,7 @@ import * as versionRepo from '../repositories/versionRepo.js';
 import { getDocument } from './documentAccess.js';
 import { canEdit, canShare } from './permissions.js';
 import { ACTIONS, planTransition } from './stateMachine.js';
-import { sanitizeFileName, sha256Of } from './storage.js';
+import { describeFile } from './storage.js';
 
 /**
  * Documente (RF-04, UC-02): creare cu prima versiune, detaliu, metadate și mutare.
@@ -14,7 +14,7 @@ import { sanitizeFileName, sha256Of } from './storage.js';
  */
 
 /** Câmpurile unei versiuni trimise clientului (schema `Version`). `storageKey` nu pleacă niciodată. */
-function toVersion(version) {
+export function toVersion(version) {
   if (!version) return null;
   const { id, versionNumber, originalName, mimeType, size, sha256, scanStatus, uploadedBy, createdAt } = version;
   return { id, versionNumber, originalName, mimeType, size, sha256, scanStatus, uploadedBy, createdAt };
@@ -82,15 +82,31 @@ export async function getDocumentDetail(ctx, id) {
  */
 export async function createDocument(ctx, { folderId, title, description = null, tags = [], visibility = 'private' }, upload) {
   await requireFolder(ctx, folderId);
-  const file = {
-    originalName: sanitizeFileName(upload.originalName),
-    storageKey: upload.storageKey,
-    mimeType: upload.mimeType,
-    size: upload.size,
-    sha256: await sha256Of(upload.path),
-  };
+  const file = await describeFile(upload);
   const { document } = await documentRepo.createWithFirstVersion(ctx, { folderId, title, description, tags, visibility }, file);
   return getDocumentDetail(ctx, document.id);
+}
+
+/**
+ * Fluxul de stări (RF-06, UC-04): submit, approve, reject, archive.
+ * Cine, din ce stare și în ce condiții decide doar stateMachine.planTransition; aici doar se
+ * încarcă documentul (404 dacă nu e vizibil) și se salvează condiționat.
+ */
+export async function transitionDocument(ctx, id, { action, reason }) {
+  const { document, relation } = await getDocument(ctx, id);
+  const latest = await versionRepo.findLatest(ctx, id);
+  const plan = planTransition({
+    status: document.status,
+    action,
+    actor: relation,
+    latestScanStatus: latest?.scanStatus,
+    reason,
+  });
+  if (!(await documentRepo.applyTransition(ctx, id, plan))) {
+    // altă cerere a schimbat starea între citire și scriere: tranziția nu se aplică de două ori
+    throw new AppError(409, 'INVALID_TRANSITION', 'Starea documentului s-a schimbat între timp. Reîncărcați pagina.');
+  }
+  return getDocumentDetail(ctx, id);
 }
 
 /**

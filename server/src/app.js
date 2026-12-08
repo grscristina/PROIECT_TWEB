@@ -14,6 +14,8 @@ import { documentsRouter } from './routes/documents.js';
 import { foldersRouter } from './routes/folders.js';
 import { membersRouter } from './routes/members.js';
 import { sharesRouter } from './routes/shares.js';
+import { versionsRouter } from './routes/versions.js';
+import { createScanner } from './services/scanner.js';
 import { checkOrigin } from './middleware/checkOrigin.js';
 import { routeNotFound, createErrorHandler } from './middleware/errorHandler.js';
 
@@ -28,15 +30,18 @@ export const DEFAULT_CLIENT_DIST = path.resolve(SRC_DIR, '../../client/dist');
  * @param {boolean} [options.serveClient] servește SPA-ul compilat (implicit doar în producție)
  * @param {string} [options.clientDist] directorul cu build-ul Vite
  * @param {boolean} [options.enableDocs] Swagger UI la /api/docs (implicit în afara producției)
+ * @param {ReturnType<typeof createScanner>} [options.scanner] scanarea antivirus în fundal
  * @param {(err: Error) => void} [options.logError] funcție de logare a erorilor neprevăzute
  */
 export function createApp({
   serveClient = config.isProd,
   clientDist = DEFAULT_CLIENT_DIST,
   enableDocs = !config.isProd,
+  scanner = createScanner(),
   logError,
 } = {}) {
   const app = express();
+  app.locals.scanner = scanner;
 
   // Baza de securitate (docs/architecture.md §9, docs/packages/sec.md).
   app.disable('x-powered-by');
@@ -67,6 +72,7 @@ export function createApp({
   app.use('/api/members', membersRouter);
   app.use('/api/folders', foldersRouter);
   app.use('/api/documents/:id/shares', sharesRouter);
+  app.use('/api/documents/:id/versions', versionsRouter);
   app.use('/api/documents', documentsRouter);
 
   if (enableDocs) {

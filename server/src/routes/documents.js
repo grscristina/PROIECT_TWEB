@@ -1,11 +1,17 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { badRequest } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { discardUpload, uploadFile } from '../middleware/upload.js';
+import { discardUpload, requireUpload, uploadFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { SORT_COLUMNS } from '../repositories/documentRepo.js';
-import { createDocument, getDocumentDetail, listDocuments, updateDocument } from '../services/documentService.js';
+import {
+  createDocument,
+  getDocumentDetail,
+  listDocuments,
+  transitionDocument,
+  updateDocument,
+} from '../services/documentService.js';
+import { ACTIONS } from '../services/stateMachine.js';
 import { idParams, pagination } from '../validators.js';
 
 const title = z
@@ -94,11 +100,10 @@ documentsRouter.get('/', validate({ query: listQuery }), async (req, res) => {
   res.json(await listDocuments(req.ctx, req.valid.query));
 });
 
-documentsRouter.post('/', uploadFile, validate({ body: createBody }), async (req, res) => {
-  if (!req.upload) {
-    throw badRequest('Datele trimise nu sunt valide.', [{ field: 'file', message: 'Fișierul este obligatoriu.' }]);
-  }
-  res.status(201).json(await createDocument(req.ctx, req.valid.body, req.upload));
+documentsRouter.post('/', uploadFile, validate({ body: createBody }), requireUpload, async (req, res) => {
+  const document = await createDocument(req.ctx, req.valid.body, req.upload);
+  req.app.locals.scanner.enqueue(req.ctx.orgId, document.latestVersion);
+  res.status(201).json(document);
 });
 
 documentsRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
@@ -107,6 +112,17 @@ documentsRouter.get('/:id', validate({ params: idParams }), async (req, res) => 
 
 documentsRouter.patch('/:id', validate({ params: idParams, body: updateBody }), async (req, res) => {
   res.json(await updateDocument(req.ctx, req.valid.params.id, req.valid.body));
+});
+
+// Fluxul de stări: { action: submit | approve | reject | archive, reason? }.
+// Regulile (rol, stare, motiv, scanare) le verifică stateMachine.planTransition.
+const transitionBody = z.object({
+  action: z.enum(ACTIONS, `Acțiunea trebuie să fie una dintre: ${ACTIONS.join(', ')}.`),
+  reason: z.string('Motivul trebuie să fie text.').optional(),
+});
+
+documentsRouter.post('/:id/transitions', validate({ params: idParams, body: transitionBody }), async (req, res) => {
+  res.json(await transitionDocument(req.ctx, req.valid.params.id, req.valid.body));
 });
 
 // Orice eroare după upload (validare, folder străin, DB) șterge fișierul încărcat.

@@ -4,7 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     // Fiecare fișier de test primește propria bază de date în memorie (migrată în tests/setup.js).
-    env: { NODE_ENV: 'test', DB_FILE: ':memory:' },
+    // SCAN_URL gol: fără scanare în fundal. Testele I-EXT pornesc propriul simulator.
+    env: { NODE_ENV: 'test', DB_FILE: ':memory:', SCAN_URL: '' },
     setupFiles: ['./tests/setupUploads.js', './tests/setup.js'],
     include: ['tests/**/*.test.js'],
     coverage: {
