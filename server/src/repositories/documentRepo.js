@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import { Document, Version, sequelize } from '../models/index.js';
 import { tenantScoped } from './tenantScoped.js';
+import { writeTransaction } from './writeTransaction.js';
 
 const documents = tenantScoped(Document);
 const versions = tenantScoped(Version);
@@ -11,7 +12,7 @@ const versions = tenantScoped(Version);
  * Cheile străine compuse refuză un `folderId` din altă organizație (INV-02).
  */
 export function createWithFirstVersion(ctx, values, file) {
-  return sequelize.transaction(async (transaction) => {
+  return writeTransaction(async (transaction) => {
     const document = await documents.create(
       ctx,
       { ...values, ownerId: ctx.userId, status: 'draft', currentVersion: 1 },

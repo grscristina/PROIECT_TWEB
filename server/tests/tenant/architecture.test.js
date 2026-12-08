@@ -36,6 +36,11 @@ describe('arhitectura TEN', () => {
     ]);
   });
 
+  it('tranzacțiile trec prin writeTransaction, câte una pe rând', () => {
+    const direct = files.filter((f) => f.code.includes('sequelize.transaction(')).map((f) => f.name);
+    expect(direct).toEqual(['repositories/writeTransaction.js']);
+  });
+
   it('repository-urile nu rulează SQL brut', () => {
     expect(repositories.filter((f) => /sequelize\.query\(/.test(f.code)).map((f) => f.name)).toEqual([]);
   });
