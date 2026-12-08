@@ -193,6 +193,7 @@ Fiecare tabel de business are `orgId`. Relațiile între ele includ `orgId` în 
 - Folderele rădăcină au `parentId = NULL`. Cum în SQLite valorile NULL sunt distincte în `UNIQUE`, unicitatea numelui se impune cu un index pe expresie: `UNIQUE (orgId, IFNULL(parentId, 0), name)`.
 - **Atenție la erorile Sequelize pe SQLite:** încălcările `CHECK` sunt raportate tot ca `UniqueConstraintError`. Maparea erorilor DB (în M2) și testele se bazează pe mesajul original `err.parent.message` (`UNIQUE` / `CHECK` / `FOREIGN KEY constraint failed`), nu pe clasa erorii.
 - `PRAGMA foreign_keys = ON` la fiecare conexiune (în SQLite cheile străine sunt dezactivate implicit; driverul Sequelize îl activează, iar un test verifică). `PRAGMA journal_mode = WAL` și `PRAGMA busy_timeout = 5000` pentru citiri concurente în timpul scrierilor.
+- SQLite are un singur scriitor. Tranzacțiile trec prin `repositories/writeTransaction.js`, care le rulează pe rând în proces. Fără el, 20 de încărcări simultane se blocau între ele și o parte primeau 500 (`SQLITE_BUSY`).
 - Numărul versiunii se alocă într-o **tranzacție** (`SELECT MAX(versionNumber)` + `INSERT`), iar constrângerea `UNIQUE (documentId, versionNumber)` e plasa de siguranță (INV-05).
 
 ## 5. Fluxul unei cereri și izolarea pe organizație

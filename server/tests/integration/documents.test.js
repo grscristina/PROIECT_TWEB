@@ -96,6 +96,20 @@ describe('creare (I-DOC-01, AC-02.1)', () => {
   });
 });
 
+describe('încărcări simultane', () => {
+  it('20 de documente în același timp: toate create, fiecare cu versiunea 1 și fișierul lui', async () => {
+    const before = filesOf(orgA.id).length;
+    const responses = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => upload(asMember1, { title: `Simultan ${i}`, folderId: root.id })),
+    );
+    expect(responses.map((res) => res.status)).toEqual(Array(20).fill(201));
+    const ids = responses.map((res) => res.body.id);
+    expect(new Set(ids).size).toBe(20);
+    expect(await Version.count({ where: { documentId: ids, versionNumber: 1 } })).toBe(20);
+    expect(filesOf(orgA.id)).toHaveLength(before + 20);
+  });
+});
+
 describe('creare invalidă (I-DOC-03, AC-02.3, AC-02.4): nimic în DB, niciun fișier rămas pe disc', () => {
   let documentsBefore;
   let filesBefore;
