@@ -4,8 +4,9 @@ import { badRequest } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { discardUpload, uploadFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
-import { createDocument, getDocumentDetail, updateDocument } from '../services/documentService.js';
-import { idParams } from '../validators.js';
+import { SORT_COLUMNS } from '../repositories/documentRepo.js';
+import { createDocument, getDocumentDetail, listDocuments, updateDocument } from '../services/documentService.js';
+import { idParams, pagination } from '../validators.js';
 
 const title = z
   .string('Titlul este obligatoriu.')
@@ -48,6 +49,35 @@ const createBody = z.object({
   visibility: visibility.optional(),
 });
 
+// Listare / căutare: GET /api/documents?q=&status=&folderId=&ownerId=&tag=&from=&to=&sort=&order=&page=&pageSize=
+const ID_MESSAGE = 'Trebuie să fie un ID întreg pozitiv.';
+const queryId = z.coerce.number(ID_MESSAGE).int(ID_MESSAGE).min(1, ID_MESSAGE);
+const date = z.iso.date('Data are formatul AAAA-LL-ZZ.');
+const optionalText = (max, message) =>
+  z
+    .string('Trebuie să fie text.')
+    .trim()
+    .max(max, message)
+    .transform((value) => value || undefined) // `?q=` gol înseamnă fără filtru
+    .optional();
+
+const listQuery = pagination
+  .extend({
+    q: optionalText(100, 'Textul căutat are maximum 100 de caractere.'),
+    status: z.enum(['draft', 'in_review', 'approved', 'rejected', 'archived'], 'Stare necunoscută.').optional(),
+    folderId: queryId.optional(),
+    ownerId: queryId.optional(),
+    tag: optionalText(30, 'Eticheta are maximum 30 de caractere.'),
+    from: date.optional(),
+    to: date.optional(),
+    sort: z.enum(SORT_COLUMNS, `Sortarea se face doar după: ${SORT_COLUMNS.join(', ')}.`).default('updatedAt'),
+    order: z.enum(['asc', 'desc'], 'Ordinea este asc sau desc.').default('desc'),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'Data de început este după data de sfârșit.',
+    path: ['from'],
+  });
+
 const updateBody = z
   .object({ title, description: description.nullable(), tags, visibility, folderId })
   .partial()
@@ -59,6 +89,10 @@ const updateBody = z
 export const documentsRouter = Router();
 
 documentsRouter.use(authenticate);
+
+documentsRouter.get('/', validate({ query: listQuery }), async (req, res) => {
+  res.json(await listDocuments(req.ctx, req.valid.query));
+});
 
 documentsRouter.post('/', uploadFile, validate({ body: createBody }), async (req, res) => {
   if (!req.upload) {

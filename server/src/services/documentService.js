@@ -55,6 +55,17 @@ function toDetail(document, relation, latestVersion) {
   };
 }
 
+/** Schema `Document` din openapi.yaml (elementele listei). */
+function toSummary({ id, folderId, ownerId, title, tags, visibility, status, currentVersion, createdAt, updatedAt }) {
+  return { id, folderId, ownerId, title, tags, visibility, status, currentVersion, createdAt, updatedAt };
+}
+
+/** Listare și căutare (RF-08, UC-05): doar documentele vizibile, paginat. */
+export async function listDocuments(ctx, filters) {
+  const { rows, count } = await documentRepo.search(ctx, filters);
+  return { items: rows.map(toSummary), page: filters.page, pageSize: filters.pageSize, total: count };
+}
+
 async function requireFolder(ctx, folderId) {
   if (!(await folderRepo.findById(ctx, folderId))) throw notFound();
 }
