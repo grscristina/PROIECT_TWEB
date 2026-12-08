@@ -14,6 +14,8 @@ server/uploads/
 
 # Rezultate generate
 coverage/
+# ... în afară de rapoartele predate la M2 / M3 (docs/testing.md §9)
+!docs/coverage/
 client/dist/
 client/test-results/
 client/playwright-report/

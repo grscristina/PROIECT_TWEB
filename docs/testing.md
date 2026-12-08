@@ -183,6 +183,7 @@ Pentru fiecare alertă marcată „Real” se adaugă un test `S-REG-xx` care e�
 - **Incluse:** `server/src/**/*.js`.
 - **Excluse (justificat):** `node_modules/`, `server/scripts/**` (migrate/seed: unelte de dezvoltare, în afara `src/`), `server/src/config/**` (citirea configurației), `server/src/index.js` (doar pornește serverul), simulatorul de scanare (`simulator/`, care are propriile teste `node:test` și e testat indirect prin I-EXT), `client/` (frontendul e acoperit de E2E, nu se raportează la pragul backend).
 - Rapoartele se salvează în `docs/coverage/` la M2 (inițial) și M3 (final).
+- **M2 (8 dec. 2026):** 98,77% statements, 95,84% branches, 810 teste; analiză în [`docs/coverage/README.md`](coverage/README.md).
 
 ## 10. Test de încărcare (bază obligatorie)
 
