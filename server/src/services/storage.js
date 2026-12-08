@@ -53,6 +53,11 @@ export async function sha256Of(filePath) {
   return hash.digest('hex');
 }
 
+/** Câmpurile unei versiuni noi, din fișierul primit de middleware/upload.js (`req.upload`). */
+export async function describeFile({ storageKey, path: filePath, originalName, mimeType, size }) {
+  return { originalName: sanitizeFileName(originalName), storageKey, mimeType, size, sha256: await sha256Of(filePath) };
+}
+
 /** Șterge un fișier încărcat care nu a mai ajuns în DB. Nu aruncă: curățenia nu ascunde eroarea inițială. */
 export async function discardFile(filePath) {
   if (!filePath) return;

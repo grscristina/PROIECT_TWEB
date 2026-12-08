@@ -14,6 +14,9 @@ const positiveInt = (message) => z.coerce.number(message).int(message).min(1, me
 /** `/resursa/:id` */
 export const idParams = z.object({ id: positiveInt('ID-ul trebuie să fie un număr întreg pozitiv.') });
 
+/** `/documents/:id/versions/:n` */
+export const versionParams = idParams.extend({ n: positiveInt('Numărul versiunii trebuie să fie un întreg pozitiv.') });
+
 /** `?page=&pageSize=` pentru orice listă paginată. */
 export const pagination = z.object({
   page: positiveInt('Pagina trebuie să fie un număr întreg, minimum 1.').default(1),

@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { badRequest } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { discardUpload, uploadFile } from '../middleware/upload.js';
+import { discardUpload, requireUpload, uploadFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { SORT_COLUMNS } from '../repositories/documentRepo.js';
 import { createDocument, getDocumentDetail, listDocuments, updateDocument } from '../services/documentService.js';
@@ -94,11 +93,10 @@ documentsRouter.get('/', validate({ query: listQuery }), async (req, res) => {
   res.json(await listDocuments(req.ctx, req.valid.query));
 });
 
-documentsRouter.post('/', uploadFile, validate({ body: createBody }), async (req, res) => {
-  if (!req.upload) {
-    throw badRequest('Datele trimise nu sunt valide.', [{ field: 'file', message: 'Fișierul este obligatoriu.' }]);
-  }
-  res.status(201).json(await createDocument(req.ctx, req.valid.body, req.upload));
+documentsRouter.post('/', uploadFile, validate({ body: createBody }), requireUpload, async (req, res) => {
+  const document = await createDocument(req.ctx, req.valid.body, req.upload);
+  req.app.locals.scanner.enqueue(req.ctx.orgId, document.latestVersion);
+  res.status(201).json(document);
 });
 
 documentsRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
