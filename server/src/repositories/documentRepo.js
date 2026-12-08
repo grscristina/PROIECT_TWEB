@@ -28,6 +28,23 @@ export function createWithFirstVersion(ctx, values, file) {
 }
 
 /**
+ * Aplică o tranziție deja validată de stateMachine.planTransition (INV-06).
+ * UPDATE condiționat de starea de plecare: dacă între timp altă cerere a schimbat starea
+ * (aprobare repetată, două cereri simultane), nu se modifică nimic și se întoarce false.
+ *
+ * @param {{ from: string, to: string, action: string, reason: string | null }} plan
+ * @returns {Promise<boolean>}
+ */
+export async function applyTransition(ctx, id, plan) {
+  const changes = { status: plan.to };
+  if (plan.action === 'approve' || plan.action === 'reject') {
+    Object.assign(changes, { reviewedBy: ctx.userId, reviewedAt: new Date() });
+  }
+  if (plan.action === 'reject') changes.rejectReason = plan.reason;
+  return (await documents.update(ctx, changes, { where: { id, status: plan.from } })) === 1;
+}
+
+/**
  * Modifică metadatele (titlu, descriere, etichete, vizibilitate, folder).
  * @returns {Promise<boolean>} false dacă documentul nu există în organizație
  */
