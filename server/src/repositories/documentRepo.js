@@ -19,6 +19,14 @@ export function visibleTo(ctx) {
   return { [Op.or]: [{ ownerId: ctx.userId }, { visibility: 'org' }, { id: { [Op.in]: sharedIds } }] };
 }
 
+/**
+ * Câte documente are folderul, indiferent cine le vede: un folder cu documente
+ * private ale colegilor nu este gol (AC-10.3).
+ */
+export function countInFolder(ctx, folderId) {
+  return documents.count(ctx, { where: { folderId } });
+}
+
 /** Documentul, sau `null` dacă nu există, e din altă organizație ori nu e vizibil. */
 export function findVisibleById(ctx, id) {
   return documents.findOne(ctx, { where: { [Op.and]: [{ id }, visibleTo(ctx)] } });
