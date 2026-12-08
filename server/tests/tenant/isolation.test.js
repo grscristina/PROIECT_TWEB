@@ -133,7 +133,8 @@ describe('vizibilitatea în aceeași organizație', () => {
 });
 
 describe('lanțul complet al unei cereri: authenticate → validate → repository', () => {
-  // Aplicație minimă cu piesele reale, până apar rutele de foldere (B1) și membri (A4).
+  // Aplicație minimă cu piesele reale. Rutele complete au teste HTTP proprii
+  // (tests/tenant/folders.test.js, tests/tenant/members.test.js).
   const app = express();
   app.use(cookieParser(), express.json());
   app.use('/api/auth', createAuthRouter());
