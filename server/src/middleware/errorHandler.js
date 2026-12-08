@@ -18,6 +18,11 @@ export function createErrorHandler(log = (err) => console.error(err)) {
   // Express recunoaște handlerele de eroare după cele 4 argumente.
   // eslint-disable-next-line no-unused-vars
   return function errorHandler(err, req, res, next) {
+    // Răspunsul a început deja (ex. exportul ZIP): nu mai poate deveni JSON, deci se întrerupe.
+    if (res.headersSent) {
+      log(err);
+      return res.destroy();
+    }
     if (err instanceof AppError) {
       return res.status(err.status).json(body(err.code, err.message, err.details));
     }

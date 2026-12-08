@@ -537,7 +537,9 @@ paths:
       summary: Export ZIP al organizației (admin)
       responses:
         '200':
-          description: Arhivă cu metadata.json și ultima versiune curată a fiecărui document
+          description: >-
+            Arhivă cu metadata.json și ultima versiune curată a fiecărui document, în
+            documents/<id>/<nume original>. Documentele fără versiune curată nu apar.
           content:
             application/zip:
               schema: { type: string, format: binary }

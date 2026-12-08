@@ -11,6 +11,7 @@ import { config } from './config/env.js';
 import { createAuthRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { documentsRouter } from './routes/documents.js';
+import { exportRouter } from './routes/export.js';
 import { foldersRouter } from './routes/folders.js';
 import { membersRouter } from './routes/members.js';
 import { sharesRouter } from './routes/shares.js';
@@ -70,6 +71,7 @@ export function createApp({
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter());
   app.use('/api/members', membersRouter);
+  app.use('/api/export', exportRouter);
   app.use('/api/folders', foldersRouter);
   app.use('/api/documents/:id/shares', sharesRouter);
   app.use('/api/documents/:id/versions', versionsRouter);
