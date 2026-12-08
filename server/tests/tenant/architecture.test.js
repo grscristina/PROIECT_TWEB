@@ -29,10 +29,12 @@ describe('arhitectura TEN', () => {
 
   it('repository-urile folosesc tenantScoped, nu modelele direct', () => {
     const direct = repositories.flatMap((f) => (f.code.replace(/\/\*[\s\S]*?\*\//g, '').match(DIRECT_ACCESS) ?? []).map((call) => `${f.name}: ${call}`));
-    // Singurele excepții: login și sesiune, care rulează înainte să se știe organizația.
+    // Singurele excepții: login și sesiune, care rulează înainte să se știe organizația, și
+    // reluarea scanărilor la pornirea serverului, care nu are utilizator și nu răspunde nimănui.
     expect(direct).toEqual([
       "repositories/userRepo.js: User.scope('withPassword').findOne(",
       'repositories/userRepo.js: User.findOne(',
+      'repositories/versionRepo.js: Version.findAll(',
     ]);
   });
 

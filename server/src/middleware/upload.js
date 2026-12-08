@@ -71,6 +71,14 @@ export function uploadFile(req, res, next) {
   });
 }
 
+/** Pentru rutele unde fișierul este obligatoriu. Se pune după `uploadFile`. */
+export function requireUpload(req, res, next) {
+  if (!req.upload) {
+    throw badRequest('Datele trimise nu sunt valide.', [{ field: 'file', message: 'Fișierul este obligatoriu.' }]);
+  }
+  next();
+}
+
 /**
  * Handler de eroare pentru routerele cu upload: orice eroare după încărcare (validare,
  * folder inexistent, DB) șterge fișierul, apoi merge mai departe la errorHandler.
