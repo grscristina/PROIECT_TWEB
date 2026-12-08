@@ -13,6 +13,7 @@ import { healthRouter } from './routes/health.js';
 import { documentsRouter } from './routes/documents.js';
 import { foldersRouter } from './routes/folders.js';
 import { membersRouter } from './routes/members.js';
+import { sharesRouter } from './routes/shares.js';
 import { versionsRouter } from './routes/versions.js';
 import { createScanner } from './services/scanner.js';
 import { checkOrigin } from './middleware/checkOrigin.js';
@@ -70,6 +71,7 @@ export function createApp({
   app.use('/api/auth', createAuthRouter());
   app.use('/api/members', membersRouter);
   app.use('/api/folders', foldersRouter);
+  app.use('/api/documents/:id/shares', sharesRouter);
   app.use('/api/documents/:id/versions', versionsRouter);
   app.use('/api/documents', documentsRouter);
 
