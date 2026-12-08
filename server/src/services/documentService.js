@@ -94,6 +94,28 @@ export async function createDocument(ctx, { folderId, title, description = null,
 }
 
 /**
+ * Fluxul de stări (RF-06, UC-04): submit, approve, reject, archive.
+ * Cine, din ce stare și în ce condiții decide doar stateMachine.planTransition; aici doar se
+ * încarcă documentul (404 dacă nu e vizibil) și se salvează condiționat.
+ */
+export async function transitionDocument(ctx, id, { action, reason }) {
+  const { document, relation } = await getDocument(ctx, id);
+  const latest = await versionRepo.findLatest(ctx, id);
+  const plan = planTransition({
+    status: document.status,
+    action,
+    actor: relation,
+    latestScanStatus: latest?.scanStatus,
+    reason,
+  });
+  if (!(await documentRepo.applyTransition(ctx, id, plan))) {
+    // altă cerere a schimbat starea între citire și scriere: tranziția nu se aplică de două ori
+    throw new AppError(409, 'INVALID_TRANSITION', 'Starea documentului s-a schimbat între timp. Reîncărcați pagina.');
+  }
+  return getDocumentDetail(ctx, id);
+}
+
+/**
  * Metadate și mutare (proprietar, `edit`, admin). Vizibilitatea o schimbă doar cine poate
  * partaja: `visibility = 'org'` arată documentul întregii organizații (AC-07.4).
  */
