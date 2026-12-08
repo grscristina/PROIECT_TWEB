@@ -1,6 +1,7 @@
-import { Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
+import DocumentsPage from './pages/DocumentsPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -38,8 +39,9 @@ function UserBox() {
 }
 
 /**
- * Rutele SPA. În M2/M3 se adaugă paginile din docs/architecture.md §8:
- * /documents/new, /documents/:id, /review, /members, /export.
+ * Rutele SPA (docs/architecture.md §8). `/` este lista de documente (C2); `/stare` verifică
+ * legătura SPA → API → bază de date. În M3 se adaugă: /documents/new, /documents/:id,
+ * /review, /members, /export.
  */
 export default function App() {
   return (
@@ -49,7 +51,10 @@ export default function App() {
           Documente
         </Link>
         <nav aria-label="Navigare principală">
-          <Link to="/">Acasă</Link>
+          <NavLink to="/" end>
+            Documente
+          </NavLink>
+          <NavLink to="/stare">Starea sistemului</NavLink>
         </nav>
         <UserBox />
       </header>
@@ -61,10 +66,11 @@ export default function App() {
             path="/"
             element={
               <RequireAuth>
-                <HomePage />
+                <DocumentsPage />
               </RequireAuth>
             }
           />
+          <Route path="/stare" element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

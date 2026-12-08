@@ -246,3 +246,208 @@ h2 {
     padding: 1rem;
   }
 }
+
+/* ---------- Navigare: pagina curentă ---------- */
+.topbar a.active {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ---------- Pagina Documente (C2) ---------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.page-header h1 {
+  margin-bottom: 0.5rem;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.filters .field-wide {
+  grid-column: 1 / -1;
+}
+
+.field select,
+.page-size select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+}
+
+.field select:focus-visible,
+.page-size select:focus-visible {
+  outline: 3px solid #9db6f2;
+  outline-offset: 1px;
+}
+
+.filters-clear {
+  justify-self: start;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  transition: opacity 0.15s;
+}
+
+.table-wrap.is-refreshing {
+  opacity: 0.55;
+}
+
+table.documents {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.documents th,
+table.documents td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.documents th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.doc-title {
+  font-weight: 600;
+  margin-right: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: #eef1f5;
+  color: var(--text);
+}
+
+.badge-muted {
+  color: var(--muted);
+}
+
+.status-draft { background: #eef1f5; color: #3d4757; }
+.status-in_review { background: #fff4d6; color: #7a5300; }
+.status-approved { background: #e3f5e9; color: var(--ok); }
+.status-rejected { background: #fdecea; color: var(--bad); }
+.status-archived { background: #ececec; color: #555; }
+
+.tag {
+  display: inline-block;
+  margin: 0 0.3rem 0.3rem 0;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tag:hover,
+.tag:focus-visible {
+  border-color: var(--primary);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+/* Pe telefon: fiecare document devine un card, cu eticheta coloanei în stânga. */
+@media (max-width: 700px) {
+  table.documents thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  table.documents,
+  table.documents tbody,
+  table.documents tr,
+  table.documents td {
+    display: block;
+  }
+
+  table.documents tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.documents td {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    border: 0;
+  }
+
+  table.documents td > * {
+    justify-self: start;
+  }
+
+  table.documents td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .page-size {
+    margin-left: 0;
+  }
+}
+
+/* Câmpurile text, dată și listele au aceeași înălțime, ca etichetele să stea pe același rând. */
+.filters .field input,
+.filters .field select {
+  height: 2.5rem;
+}
+
+.error-details {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+}
