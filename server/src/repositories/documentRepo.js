@@ -1,8 +1,38 @@
 import { Op } from 'sequelize';
-import { Document, sequelize } from '../models/index.js';
+import { Document, Version, sequelize } from '../models/index.js';
 import { tenantScoped } from './tenantScoped.js';
 
 const documents = tenantScoped(Document);
+const versions = tenantScoped(Version);
+
+/**
+ * Creează documentul în `draft` cu versiunea 1 în `pending` (AC-02.1), într-o singură tranzacție:
+ * fie apar amândouă, fie niciuna. `orgId` (tenantScoped), proprietarul și autorul versiunii vin din ctx.
+ * Cheile străine compuse refuză un `folderId` din altă organizație (INV-02).
+ */
+export function createWithFirstVersion(ctx, values, file) {
+  return sequelize.transaction(async (transaction) => {
+    const document = await documents.create(
+      ctx,
+      { ...values, ownerId: ctx.userId, status: 'draft', currentVersion: 1 },
+      { transaction },
+    );
+    const version = await versions.create(
+      ctx,
+      { ...file, documentId: document.id, versionNumber: 1, scanStatus: 'pending', uploadedBy: ctx.userId },
+      { transaction },
+    );
+    return { document, version };
+  });
+}
+
+/**
+ * Modifică metadatele (titlu, descriere, etichete, vizibilitate, folder).
+ * @returns {Promise<boolean>} false dacă documentul nu există în organizație
+ */
+export async function updateMetadata(ctx, id, changes) {
+  return (await documents.update(ctx, changes, { where: { id } })) === 1;
+}
 
 /**
  * Condiția SQL „documente vizibile lui ctx” (docs/requirements.md §4). Se combină cu filtrele
