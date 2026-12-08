@@ -27,6 +27,18 @@ export function findWithStorage(ctx, documentId, versionNumber) {
 }
 
 /**
+ * Ultima versiune `clean` a fiecărui document, cu `storageKey`.
+ * @returns {Promise<Map<number, Version>>} după documentId; lipsesc documentele fără versiune `clean`
+ */
+export async function findLatestClean(ctx, documentIds) {
+  const rows = await versionsWithStorage.findAll(ctx, {
+    where: { documentId: documentIds, scanStatus: 'clean' },
+    order: ['versionNumber'],
+  });
+  return new Map(rows.map((version) => [version.documentId, version])); // rămâne cea mai nouă
+}
+
+/**
  * Adaugă versiunea n+1 și readuce documentul în `status` (INV-05, AC-03.1), totul sau nimic.
  * Prima operație este UPDATE-ul condiționat: ia blocarea de scriere înainte de a citi ultimul
  * număr și refuză documentul a cărui stare s-a schimbat între timp (ex. trimis la revizuire).

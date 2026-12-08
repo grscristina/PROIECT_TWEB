@@ -125,6 +125,15 @@ export function search(ctx, { q, status, folderId, ownerId, tag, from, to, sort,
   });
 }
 
+/** Următoarele documente vizibile cu `id` > `afterId`, în ordinea ID-ului (parcurgere în loturi, la export). */
+export function listAfter(ctx, afterId, limit) {
+  return documents.findAll(ctx, {
+    where: { [Op.and]: [{ id: { [Op.gt]: afterId } }, visibleTo(ctx)] },
+    order: ['id'],
+    limit,
+  });
+}
+
 /**
  * Câte documente are folderul, indiferent cine le vede: un folder cu documente
  * private ale colegilor nu este gol (AC-10.3).
