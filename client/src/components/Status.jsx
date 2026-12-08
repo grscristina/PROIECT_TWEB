@@ -13,6 +13,16 @@ export function ErrorMessage({ error, onRetry }) {
   return (
     <div className="status status-error" role="alert">
       <p>{error?.message ?? 'A apărut o eroare.'}</p>
+      {/* Erorile de validare (400) au și motivul pe câmp, ex. „Data de început este după data de sfârșit.” */}
+      {error?.details?.some((d) => d.message) && (
+        <ul className="error-details">
+          {error.details
+            .filter((d) => d.message)
+            .map((d) => (
+              <li key={`${d.field}-${d.message}`}>{d.message}</li>
+            ))}
+        </ul>
+      )}
       {onRetry && (
         <button type="button" className="button" onClick={onRetry}>
           Reîncearcă
