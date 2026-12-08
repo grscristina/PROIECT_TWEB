@@ -2,7 +2,8 @@
 // Acoperă ce se poate verifica fără rutele de documente/membri:
 //   S-08 CORS, S-09 erori 500 fără detalii interne, S-10 headere de securitate.
 // S-07 (flag-urile cookie-ului) este deja în tests/integration/auth.test.js.
-// S-01, S-02, S-05 se adaugă după A4 (membri) și B2/B3 (documente, căutare).
+// S-01 (IDOR) este în tests/security/idor.test.js; S-02 în tests/integration/members.test.js;
+// S-05 se adaugă odată cu B3 (căutare).
 import express from 'express';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
